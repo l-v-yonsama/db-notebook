@@ -4,10 +4,7 @@ import {
   type ActionCommand,
   type ERDiagramSettingsPanelEventData,
 } from "@/utilities/vscode";
-import type {
-  DbTable,
-  ForeignKeyConstraintDetail,
-} from "@l-v-yonsama/multi-platform-database-drivers";
+import type { DbTable } from "@l-v-yonsama/multi-platform-database-drivers";
 import { computed, nextTick, onMounted, ref } from "vue";
 import PanelActionToolbar from "./base/PanelActionToolbar.vue";
 import VsCodeButton from "./base/VsCodeButton.vue";
@@ -42,15 +39,6 @@ onMounted(() => {
   nextTick(resetSectionHeight);
 });
 
-function getReferenceTableNames(references?: {
-  [columnName: string]: ForeignKeyConstraintDetail;
-}): string[] {
-  if (references) {
-    return Object.values(references).map((v) => v.tableName);
-  }
-  return [];
-}
-
 const title = ref("");
 type OutputFormat = "Mermaid" | "Drawio";
 const outputFormat = ref<OutputFormat>("Mermaid");
@@ -67,19 +55,21 @@ const initialize = (v: ERDiagramSettingsPanelEventData["value"]["initialize"]): 
   }
   tables = v.params.tables as DbTable[];
   title.value = v.params.title;
+  allTableItems.value = [];
 
   v.params.tables.forEach((table) => {
+    const dependencies = v.params.dependencies?.find((item) => item.ref.tableName === table.name);
     allTableItems.value.push({
       name: table.name,
       comment: table.comment ?? "",
       selected: (v.params.selectedTableNames ?? []).includes(table.name),
-      referencedFrom: getReferenceTableNames(table.foreignKeys?.referencedFrom),
-      referenceTo: getReferenceTableNames(table.foreignKeys?.referenceTo),
+      referencedFrom: dependencies?.children.map((ref) => ref.tableName) ?? [],
+      referenceTo: dependencies?.parents.map((ref) => ref.tableName) ?? [],
       isAll: true,
       isKeys: true,
       isNotNull: true,
       columns: [],
-      fkColumns: Object.keys(table.foreignKeys?.referenceTo ?? {}),
+      fkColumns: dependencies?.foreignKeyColumns ?? [],
     });
   });
 

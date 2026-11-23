@@ -26,6 +26,8 @@ import {
   createErDiagram,
   createFullSchemaERDiagramParams,
   createSimpleERDiagramParams,
+  createTableDependencyDiagram,
+  TableDependencyGraph,
   resolveLastOrderByColumn,
   buildRpcRequestTemplate,
   getRpcCallKind,
@@ -34,6 +36,7 @@ import {
   ExtensionContext,
   NotebookCellData,
   NotebookCellKind,
+  ProgressLocation,
   TreeItem,
   TreeView,
   commands,
@@ -88,6 +91,7 @@ import {
   SHOW_RPC_INVOKE_PANEL,
   SHOW_QUERY_STATISTICS,
   SHOW_RESOURCE_PROPERTIES,
+  SHOW_TABLE_DEPENDENCIES,
   SHOW_RESOURCE_FAVORITES,
   SHOW_SCAN_PANEL,
   SPECIFY_DEFAULT_CON_FOR_SQL_CELL,
@@ -905,6 +909,67 @@ const registerDbResourceCommand = (params: ResourceTreeParams) => {
       }
     )
   );
+
+  context.subscriptions.push(commands.registerCommand(SHOW_TABLE_DEPENDENCIES, async (table: DbTable) => {
+    try {
+      const target = table ?? (dbResourceTreeView.selection[0] as DbTable | undefined);
+      if (!target || target.resourceType !== ResourceType.Table) {
+        await window.showInformationMessage("Select a relational table first.");
+        return;
+      }
+      const { conName, schemaName } = target.meta;
+      const setting = await stateStorage.getConnectionSettingByName(conName);
+      if (!setting || !isRDSType(setting.dbType)) {
+        return;
+      }
+      let cancelled = false;
+      const result = await window.withProgress({
+        location: ProgressLocation.Notification,
+        title: "Loading table dependencies...",
+        cancellable: true,
+      }, async (progress, token) => {
+        const controller = new AbortController();
+        const listener = token.onCancellationRequested(() => {
+          cancelled = true;
+          controller.abort();
+          progress.report({ message: "Cancellation requested. Waiting for metadata collection to finish..." });
+        });
+        try {
+          if (token.isCancellationRequested) {
+            cancelled = true;
+            return { ok: false as const, message: "Dependency analysis was cancelled.", result: undefined };
+          }
+          progress.report({ message: "Reading visible foreign keys..." });
+          return await workflow<RDSBaseDriver, TableDependencyGraph>({ ...setting, readOnly: true }, async (driver) => {
+            const dependencies = await driver.getTableDependencyGraph({ schemaName, tableName: target.name }, {
+              signal: controller.signal,
+            });
+            if (!dependencies.ok || !dependencies.result) {
+              throw new Error(dependencies.message);
+            }
+            return dependencies.result;
+          }, true);
+        } finally {
+          listener.dispose();
+        }
+      });
+      if (cancelled) {
+        return;
+      }
+      if (!result.ok || !result.result) {
+        showWindowErrorMessage(result.message);
+        return;
+      }
+      const content = createTableDependencyDiagram(result.result)
+        + `\n\nConnection: ${JSON.stringify(setting.name)} (${setting.environment ?? "unspecified"})`
+        + `\n\nCollected: ${new Date().toISOString()}`;
+      await commands.executeCommand(CREATE_NEW_NOTEBOOK, [
+        new NotebookCellData(NotebookCellKind.Markup, content, "markdown"),
+      ]);
+    } catch (error) {
+      showWindowErrorMessage(error);
+    }
+  }));
 
   // ER diagram
   // Both commands accept either a table row (part-of-schema diagram seeded from that one

@@ -12,6 +12,8 @@ import {
 import {
   createDrawioErDiagramAsync,
   createERDiagramParams,
+  buildTableDependencyGraph,
+  summarizeTableDependencies,
   createErDiagram,
   ERDiagramSettingParams,
 } from "@l-v-yonsama/multi-platform-database-drivers";
@@ -87,7 +89,10 @@ export class ERDiagramSettingsPanel extends BasePanel {
       componentName: "ERDiagramSettingsPanel",
       value: {
         initialize: {
-          params: this.variables,
+          params: {
+            ...this.variables,
+            dependencies: summarizeTableDependencies(buildTableDependencyGraph(this.variables.tables)),
+          },
         },
       },
     };

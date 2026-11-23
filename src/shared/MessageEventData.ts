@@ -14,6 +14,7 @@ import type {
   MqttQoS,
   PerformanceTuningContext,
   ResourceType,
+  TableDependencySummary,
 } from "@l-v-yonsama/multi-platform-database-drivers";
 import type {
   ContentTypeInfo,
@@ -891,6 +892,8 @@ export type ERDiagramSettingsInputParams = {
   /** Names of tables pre-checked when the panel opens - one name from a table-row entry point,
    * every table's name from a schema-row entry point. */
   selectedTableNames?: string[];
+  /** Derived by db-drivers' shared graph; the webview only displays these relationships. */
+  dependencies?: TableDependencySummary[];
 };
 
 export type ERDiagramSettingsPanelEventData = BaseMessageEventData<

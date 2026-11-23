@@ -725,6 +725,11 @@
           "group": "er-diagram@5"
         },
         {
+          "command": "database-notebook.show-table-dependencies",
+          "when": "view == database-notebook-connections && viewItem =~ /^Table.*/",
+          "group": "er-diagram@6"
+        },
+        {
           "command": "database-notebook.view-data",
           "when": "view == database-notebook-connections && viewItem =~ /^Table.*/",
           "group": "inline"
@@ -1233,6 +1238,12 @@
         "command": "database-notebook.create-er-diagram-with-settings",
         "title": "Create ER diagram with settings",
         "icon": "$(git-pull-request)",
+        "category": "er-diagram"
+      },
+      {
+        "command": "database-notebook.show-table-dependencies",
+        "title": "Show Table Dependencies",
+        "icon": "$(references)",
         "category": "er-diagram"
       },
       {
