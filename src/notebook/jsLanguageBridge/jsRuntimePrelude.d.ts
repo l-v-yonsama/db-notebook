@@ -1,7 +1,8 @@
 // Ambient contract for the globals `NodeKernel.createScript()` injects into a JS cell's
 // IIFE before execution (src/notebook/NodeKernel.ts). Keep this in sync by hand: if that
 // method's injected globals change, update the declarations below to match.
-import type { ConnectionSetting } from "@l-v-yonsama/multi-platform-database-drivers";
+// The generated migration cell uses MigrationOptions when this prelude is prepended.
+import type { ConnectionSetting, MigrationOptions } from "@l-v-yonsama/multi-platform-database-drivers";
 import type { ResultSetData } from "@l-v-yonsama/rdh";
 import type { AxiosStatic } from "axios";
 

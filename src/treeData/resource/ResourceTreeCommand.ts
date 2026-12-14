@@ -92,6 +92,7 @@ import {
   SHOW_QUERY_STATISTICS,
   SHOW_RESOURCE_PROPERTIES,
   SHOW_TABLE_DEPENDENCIES,
+  MIGRATE_TO,
   SHOW_RESOURCE_FAVORITES,
   SHOW_SCAN_PANEL,
   SPECIFY_DEFAULT_CON_FOR_SQL_CELL,
@@ -112,6 +113,7 @@ import { DBDumpSettingsPanel } from "../../panels/DBDumpSettingsPanel";
 import { DBRestoreSettingsPanel } from "../../panels/DBRestoreSettingsPanel";
 import { DynamoQueryPanel } from "../../panels/DynamoQueryPanel";
 import { ERDiagramSettingsPanel } from "../../panels/ERDiagramSettingsPanel";
+import { MigrationSettingsPanel } from "../../panels/MigrationSettingsPanel";
 import { PublishEditorPanel } from "../../panels/PublishEditorPanel";
 import { RpcInvokePanel } from "../../panels/RpcInvokePanel";
 import { rpcRequestTemplateBody } from "../../notebook/rpcCell";
@@ -969,6 +971,17 @@ const registerDbResourceCommand = (params: ResourceTreeParams) => {
     } catch (error) {
       showWindowErrorMessage(error);
     }
+  }));
+
+  context.subscriptions.push(commands.registerCommand(MIGRATE_TO, async (resource?: DbSchema | DbTable) => {
+    if (!resource && MigrationSettingsPanel.canReopen()) {
+      await MigrationSettingsPanel.render(context.extensionUri); return;
+    }
+    const target = resource ?? dbResourceTreeView.selection[0] as DbSchema | DbTable | undefined;
+    if (target && target.resourceType !== ResourceType.Schema && target.resourceType !== ResourceType.Table) {
+      await window.showInformationMessage("Select a schema or table first."); return;
+    }
+    await MigrationSettingsPanel.render(context.extensionUri, target as DbSchema | DbTable | undefined);
   }));
 
   // ER diagram

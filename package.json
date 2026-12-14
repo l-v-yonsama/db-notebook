@@ -730,6 +730,11 @@
           "group": "er-diagram@6"
         },
         {
+          "command": "database-notebook.migrate-to",
+          "when": "view == database-notebook-connections && (viewItem =~ /^Schema.*/ || viewItem =~ /^Table.*/)",
+          "group": "io@4"
+        },
+        {
           "command": "database-notebook.view-data",
           "when": "view == database-notebook-connections && viewItem =~ /^Table.*/",
           "group": "inline"
@@ -1245,6 +1250,12 @@
         "title": "Show Table Dependencies",
         "icon": "$(references)",
         "category": "er-diagram"
+      },
+      {
+        "command": "database-notebook.migrate-to",
+        "title": "Migrate to...",
+        "icon": "$(arrow-right)",
+        "category": "Database Notebook"
       },
       {
         "command": "database-notebook.dump-database",

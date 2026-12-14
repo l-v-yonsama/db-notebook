@@ -1,4 +1,5 @@
 import type { LogParseWorkflowState } from "./LogParseWorkflow";
+import type { MigrationPanelEvent } from "./MigrationParams";
 import type {
   CapabilityStatus,
   ConnectionSetting,
@@ -70,6 +71,7 @@ import type {
 } from "./RpcInvokePanelParams";
 
 export type MessageEventData =
+  | MigrationPanelEvent
   | CloudWatchDashboardHostMessage
   | ChartsViewEventData
   | CfnDiagramSettingsPanelEventData

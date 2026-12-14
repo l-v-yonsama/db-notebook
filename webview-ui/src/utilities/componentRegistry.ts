@@ -21,6 +21,7 @@ import DBDumpSettingsPanel from "@/components/DBDumpSettingsPanel.vue";
 import DBRestoreSettingsPanel from "@/components/DBRestoreSettingsPanel.vue";
 import DynamoQueryPanel from "@/components/DynamoQueryPanel.vue";
 import ERDiagramSettings from "@/components/ERDiagramSettings.vue";
+import MigrationSettingsPanel from "@/components/MigrationSettingsPanel.vue";
 import HarFilePanel from "@/components/HarFilePanel.vue";
 import HttpEventPanel from "@/components/HttpEventPanel.vue";
 import LogParseSettingPanel from "@/components/LogParseSettingPanel/LogParseSettingPanel.vue";
@@ -79,6 +80,7 @@ export const componentRegistry: Partial<Record<ComponentName, Component>> &
   VariablesPanel: VariablesPanel, // 変数の一覧・編集
   WriteHttpEventToClipboardParamsPanel: WriteHttpEventToClipboardParamsPanel, // HTTPイベントのクリップボードコピー設定
   ERDiagramSettingsPanel: ERDiagramSettings, // ER図生成の設定
+  MigrationSettingsPanel,
   CfnDiagramSettingsPanel: CfnDiagramSettings, // CloudFormation構成図生成の設定
   NotebookCellMetadataPanel: NotebookCellMetadataPanel, // ノートブックセルのメタデータ(グラフ設定等)編集
   PerformanceTuningPreviewPanel: PerformanceTuningPreviewPanel, // getPerformanceTuningContext() の送信プレビュー

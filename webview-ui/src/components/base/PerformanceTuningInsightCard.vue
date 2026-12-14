@@ -2,13 +2,16 @@
 import { computed } from "vue";
 
 const props = defineProps<{
-  tone: "info" | "warning" | "unknown";
+  tone: "info" | "warning" | "error" | "unknown";
   title: string;
   summary: string;
   metadata?: string;
 }>();
 
 const iconClass = computed(() => {
+  if (props.tone === "error") {
+    return "codicon-error";
+  }
   if (props.tone === "warning") {
     return "codicon-warning";
   }
@@ -19,6 +22,9 @@ const iconClass = computed(() => {
 });
 
 const toneLabel = computed(() => {
+  if (props.tone === "error") {
+    return "Error";
+  }
   if (props.tone === "warning") {
     return "Warning";
   }
@@ -64,6 +70,10 @@ const toneLabel = computed(() => {
   border-left-color: var(--vscode-editorWarning-foreground);
 }
 
+.PerformanceTuningInsightCard.error {
+  border-left-color: var(--vscode-errorForeground);
+}
+
 .PerformanceTuningInsightCard.unknown {
   border-left-color: var(--vscode-descriptionForeground);
 }
@@ -80,6 +90,10 @@ const toneLabel = computed(() => {
 
 .PerformanceTuningInsightCard.warning .codicon {
   color: var(--vscode-editorWarning-foreground);
+}
+
+.PerformanceTuningInsightCard.error .codicon {
+  color: var(--vscode-errorForeground);
 }
 
 .PerformanceTuningInsightCard.unknown .codicon {

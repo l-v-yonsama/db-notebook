@@ -16,6 +16,7 @@ export * from "../../../src/shared/LabelValueItem";
 export * from "../../../src/shared/MessageEventData";
 export * from "../../../src/shared/LogParseWorkflow";
 export * from "../../../src/shared/ModeType";
+export * from "../../../src/shared/MigrationParams";
 export * from "../../../src/shared/observability";
 export * from "../../../src/shared/PerformanceTuningAiAnalysis";
 export * from "../../../src/shared/PerformanceTuningActualEvidence";
@@ -55,6 +56,7 @@ class VSCodeAPIWrapper {
       message !== null &&
       "command" in message &&
       (message.command === "invokeRpc" ||
+        message.command === "migration" ||
         message.command === "saveRpcCellMetadata" ||
         message.command === "saveRestCellSettings");
     if (this.vsCodeApi) {

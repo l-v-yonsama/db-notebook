@@ -11,6 +11,7 @@ Database Notebook brings SQL, RPC requests, JavaScript/TypeScript, Markdown, and
 - **Investigate incidents across databases, logs, and cloud resources** — Query production and staging databases, inspect CloudWatch logs, and scan AWS resources (S3, SQS, DynamoDB, Secrets Manager, SSM) — all from the same notebook, so the whole investigation stays in one reusable file.
 - **Keep SQL, JavaScript, Markdown, and results in one reusable file** — Mix SQL, JavaScript/TypeScript, shell, and Markdown cells with variables shared between them, then export the results as HTML or Excel. See [Database Notebook file examples](/docs/examples/databaseNotebook.md).
 - **Call gRPC services from a panel or notebook** — Inspect service definitions, invoke unary or streaming methods, save requests as RPC JSON cells, and export the results as HTML. See the [RPC usage guide](/docs/examples/databaseNotebookRPC.md).
+- **Migrate tables across connections** — Copy table definitions and rows, map columns, export SQL, or generate an editable migration notebook. See [Migrate tables with Database Notebook](/docs/examples/tableMigration.md).
 - **Diagnose and improve slow SQL (Experimental)** — Collect execution plans, table statistics, indexes, and physical-health signals together, then use the evidence to investigate bottlenecks — and compare a saved report from before your change against the current one to see exactly what moved. See the [Performance Tuning Guide](/docs/examples/performanceTuning.md).
 - **Reuse your saved connections from GitHub Copilot Chat / MCP clients** — The same connections you set up in the DB Explorer are available as AI tools in Copilot Chat (Agent mode), and via a standalone MCP server for other MCP clients (Claude Code, Claude Desktop, Cursor, ...). See [AI Tools Usage Guide](/docs/examples/lmToolsUsageGuide.md).
 
@@ -206,6 +207,8 @@ SQL Log Comparison compares SQL from two logs and exports an Excel report with d
 ## Reference & samples
 
 - [Database Notebook file examples](/docs/examples/databaseNotebook.md)
+- [Migrate tables with Database Notebook](/docs/examples/tableMigration.md)
+- [Back up and restore a database](/docs/examples/databaseBackupRestore.md)
 - [RPC usage guide](/docs/examples/databaseNotebookRPC.md)
 - [Database Notebook file chart examples](/docs/examples/databaseNotebookChart.md)
 - [Database Notebook file Javascript cell examples](/docs/examples/databaseNotebookJs.md)

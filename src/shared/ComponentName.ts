@@ -24,6 +24,7 @@ export type ComponentName =
   | "WriteHttpEventToClipboardParamsPanel"
   | "DBFormView"
   | "ERDiagramSettingsPanel"
+  | "MigrationSettingsPanel"
   | "CfnDiagramSettingsPanel"
   | "NotebookCellMetadataPanel"
   | "SubscriptionSettingPanel"

@@ -166,7 +166,7 @@ defineExpose({ recieveMessage });
       <span>{{ statusMessage }}</span>
     </div>
 
-    <div class="content">
+    <div class="content panel-fieldsets">
       <fieldset>
         <legend>Input</legend>
         <div class="columns">
@@ -250,8 +250,6 @@ defineExpose({ recieveMessage });
 .status-message.error { border-left-color: var(--vscode-errorForeground); }
 .status-message.error :deep(svg) { color: var(--vscode-errorForeground); }
 .content { width: 100%; box-sizing: border-box; }
-fieldset { box-sizing: border-box; border: 1px solid var(--vscode-panel-border); margin: 0 0 14px; padding: 12px 16px 16px; min-width: 0; }
-legend { padding: 0 7px; font-weight: 600; }
 .columns { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
 .side { margin-bottom: 0; }
 .field-row { display: grid; grid-template-columns: 110px minmax(0, 1fr); align-items: center; gap: 8px; margin: 10px 0; min-width: 0; }

@@ -1,6 +1,7 @@
 import * as fs from "fs";
 import * as os from "os";
 import * as path from "path";
+import { DBType } from "@l-v-yonsama/multi-platform-database-drivers";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { NotebookCell } from "vscode";
 import { NodeKernel } from "../../src/notebook/NodeKernel";
@@ -55,6 +56,31 @@ describe("NodeKernel / variablesCell.replaceAllAt", () => {
 });
 
 describe("NodeKernel / typescript cells", () => {
+  it("keeps the migration summary when SDK validation fails before connecting", async () => {
+    const kernel = await NodeKernel.create([
+      { name: "source", dbType: DBType.MySQL, database: "source" },
+      { name: "target", dbType: DBType.MySQL, database: "target" },
+    ]);
+    const result = await kernel.run(
+      makeCell(
+        `const result = await DBDriverResolver.getInstance().migrate({
+          source: { connection: getConnectionSettingByName('source') },
+          target: { connection: getConnectionSettingByName('target') },
+          tables: [],
+        });
+        writeResultSetData('Migration result summary', result.summary);
+        if (!result.ok) console.error(result.message);`,
+        "typescript"
+      )
+    );
+
+    expect(result.status).toBe("error");
+    expect(result.stderr.trim()).toBe("Choose at least one valid source table.");
+    expect(result.metadata?.rdh?.meta.tableName).toBe("Migration result summary");
+    expect(result.metadata?.rdh?.summary?.info).toContain("Migration · failed · 0 / 0 tables");
+    expect(result.metadata?.rdh?.rows).toEqual([]);
+  }, 15000);
+
   it("型注釈付きのTSコードがトランスパイルされて実行される", async () => {
     const kernel = await NodeKernel.create([]);
     const result = await kernel.run(

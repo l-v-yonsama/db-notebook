@@ -46,6 +46,7 @@ import "splitpanes/dist/splitpanes.css";
 import { createApp } from "vue";
 import vueClickOutsideElement from "vue-click-outside-element";
 import App from "./App.vue";
+import { numberFormat } from "./directives/numberFormat";
 
 library.add(faArrowUp);
 library.add(faArrowDown);
@@ -85,6 +86,7 @@ library.add(faWandMagicSparkles);
 library.add(faXmark);
 
 const app = createApp(App);
+app.directive("number-format", numberFormat);
 app.component("Splitpanes", Splitpanes);
 app.component("Pane", Pane);
 app.component("fa", FontAwesomeIcon);

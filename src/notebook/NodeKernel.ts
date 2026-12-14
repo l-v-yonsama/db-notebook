@@ -382,7 +382,7 @@ export class NodeKernel {
 
     const reg = new RegExp(".*" + path.basename(this.scriptFile) + ":[0-9]+\r?\n *");
     stderr = stderr.replace(reg, "");
-    stderr = stderr.replace(/ +at +[a-zA-Z0-9()/. :_\[\]-]+/g, "");
+    stderr = stderr.replace(/^    at .+$/gm, "");
     stderr = stderr.replace(/Node.js v[0-9.:-]+/, "");
     stderr = stderr.replace(/\r\n/g, "\n");
     stderr = stderr.replace(/\n+/g, "\n");

@@ -11,7 +11,7 @@ import {
 } from "@l-v-yonsama/multi-platform-database-drivers";
 import { acquireEntraIdAccessToken } from "./EntraIdAuth";
 
-async function resolveConnectionSetting(
+export async function resolveConnectionSetting(
   setting: ConnectionSetting,
   interactive: boolean
 ): Promise<ConnectionSetting> {

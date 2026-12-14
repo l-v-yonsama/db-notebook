@@ -9,6 +9,7 @@ import type { CellMeta } from "../types/Notebook";
 import type { CfnDiagramGenerateParams } from "./CfnDiagram";
 import type { CodeResolverParams } from "./CodeResolverParams";
 import type { ModeType } from "./ModeType";
+import type { MigrationAction } from "./MigrationParams";
 import type { QueryStatisticsSearchParams } from "./QueryStatisticsParams";
 import type { SaveValuesInRdhParams } from "./SaveValuesInRdhParams";
 import type { AiMaskingLevel, AiPayloadFindingResolution } from "./AiDataMasking";
@@ -60,6 +61,7 @@ export type OutputParams = TabIdParam & {
 };
 
 export type ActionCommand =
+  | BaseActionCommand<"migration", MigrationAction>
   | CancelActionCommand
   | InputChangeActionCommand
   | ShowMessageActionCommand

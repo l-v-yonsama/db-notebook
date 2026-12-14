@@ -55,6 +55,7 @@ import { activateNotebook } from "./notebook/activator";
 import { CfnDiagramSettingsPanel } from "./panels/CfnDiagramSettingsPanel";
 import { CloudWatchMetricsPanel } from "./panels/CloudWatchMetricsPanel";
 import { RdbDashboardPanel } from "./panels/RdbDashboardPanel";
+import { MigrationSettingsPanel } from "./panels/MigrationSettingsPanel";
 import { CsvParseSettingPanel } from "./panels/CsvParseSettingPanel";
 import { DBDumpSettingsPanel } from "./panels/DBDumpSettingsPanel";
 import { DBRestoreSettingsPanel } from "./panels/DBRestoreSettingsPanel";
@@ -137,6 +138,7 @@ export async function activate(context: ExtensionContext) {
   CfnDiagramSettingsPanel.setStateStorage(stateStorage);
   CloudWatchMetricsPanel.setStateStorage(stateStorage);
   RdbDashboardPanel.setStateStorage(stateStorage);
+  MigrationSettingsPanel.configure(context, stateStorage);
 
   configureAiDataMaskingPreview(context.extensionUri);
   activateLmTools(context, stateStorage, rpcHistoryStore);
