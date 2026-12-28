@@ -3,4 +3,5 @@ export type DockerContainerSummary = {
   name: string;
   image: string;
   status: string;
+  ports: string;
 };

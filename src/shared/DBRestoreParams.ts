@@ -1,4 +1,5 @@
 import type { DBType } from "@l-v-yonsama/multi-platform-database-drivers";
+import type { OracleDataPumpDirectory, OracleDataPumpParams } from "./OracleDataPumpParams";
 
 /* =========================
  * Restore options
@@ -35,6 +36,8 @@ export type DBRestoreInputParams = {
   /** dump ファイル */
   inputFilePath: string;
   fileCompression: RestoreFileCompressionType;
+  oracleDataPump?: OracleDataPumpParams;
+  replaceExistingOracleTables?: boolean;
 
   /** Docker */
   executeRestoreInDockerContainer: boolean;
@@ -53,6 +56,7 @@ export type DBRestoreInputParams = {
 
 export type DBRestoreSettingsUIParams = {
   dockerContainerItems: { label: string; value: string }[];
+  oracleDataPumpDirectories?: OracleDataPumpDirectory[];
   previewCommand: string;
   scrollPos: number;
 };

@@ -1,5 +1,7 @@
 import {
   AllSubDbResource,
+  ConnectionSetting,
+  DBType,
   DbResource,
   ERDiagramSettingParams,
 } from "@l-v-yonsama/multi-platform-database-drivers";
@@ -15,6 +17,11 @@ import {
   buildDockerContainerItems,
   listRunningDockerContainers,
 } from "../utilities/databaseMaintenance/dockerContainerUtil";
+import {
+  createOracleDataPumpParams,
+  initializeOracleDataPumpDirectories,
+  oracleDataPumpConnectionChanged,
+} from "../utilities/databaseMaintenance/oracleDataPumpCommand";
 import { log } from "../utilities/logger";
 import { buildRestoreCommand } from "../utilities/databaseMaintenance/restoreCommandBuilder";
 import { StateStorage } from "../utilities/StateStorage";
@@ -82,22 +89,13 @@ export class DBRestoreSettingsPanel extends BasePanel {
     }
 
     // preview 用 → マスクあり
-    this.uiParams.previewCommand = buildRestoreCommand(this.variables, true);
+    this.uiParams.previewCommand = buildRestoreCommand(this.variables, true, this.dockerContainers);
   }
 
-  private async createInputParams(
-    dbRes: DbResource<AllSubDbResource>
-  ): Promise<DBRestoreInputParams> {
-    if (!DBRestoreSettingsPanel.stateStorage) {
-      throw new Error("Missing stateStorage");
-    }
-    const { conName } = dbRes.meta;
-    const con = await DBRestoreSettingsPanel.stateStorage.getConnectionSettingByName(conName);
-    if (!con) {
-      throw new Error("Missing Connection setting");
-    }
-    this.uiParams.previewCommand = "";
-
+  private createInputParams(
+    dbRes: DbResource<AllSubDbResource>,
+    con: ConnectionSetting
+  ): DBRestoreInputParams {
     return {
       dbName: dbRes.name,
       dbType: con.dbType,
@@ -107,6 +105,7 @@ export class DBRestoreSettingsPanel extends BasePanel {
       password: con.password ?? "",
       inputFilePath: "",
       fileCompression: "none",
+      oracleDataPump: con.dbType === DBType.Oracle ? createOracleDataPumpParams(con, "") : undefined,
       advanced: {
         showProgress: false,
         verbose: false,
@@ -115,10 +114,23 @@ export class DBRestoreSettingsPanel extends BasePanel {
   }
 
   async renderSub() {
-    if (!this.dbRes) {
+    const dbRes = this.dbRes;
+    const storage = DBRestoreSettingsPanel.stateStorage;
+    if (!dbRes || !storage) {
       return;
     }
-    this.variables = await this.createInputParams(this.dbRes);
+
+    const con = await storage.getConnectionSettingByName(dbRes.meta.conName);
+    if (dbRes !== this.dbRes || !con) {
+      return;
+    }
+    const variables = this.createInputParams(dbRes, con);
+    const directories = await initializeOracleDataPumpDirectories(con, variables.oracleDataPump);
+    if (dbRes !== this.dbRes) {
+      return;
+    }
+    this.variables = variables;
+    this.uiParams.oracleDataPumpDirectories = directories;
     await this.resetDockerParams();
     this.resetPreviewCommand();
 
@@ -154,6 +166,9 @@ export class DBRestoreSettingsPanel extends BasePanel {
         return;
       case "selectFileActionCommand":
         {
+          if (this.variables?.dbType === DBType.Oracle) {
+            return;
+          }
           const { targetAttribute, ...others } = params;
           const r = await window.showOpenDialog({
             ...others,
@@ -197,8 +212,8 @@ export class DBRestoreSettingsPanel extends BasePanel {
       return;
     }
 
-    const command = buildRestoreCommand(this.variables, false);
-    const { inputFilePath } = this.variables;
+    const command = buildRestoreCommand(this.variables, false, this.dockerContainers);
+    const inputFileName = this.variables.oracleDataPump?.dumpFile ?? this.variables.inputFilePath;
 
     if (!command) {
       showWindowErrorMessage("Restore command is empty.");
@@ -218,7 +233,7 @@ export class DBRestoreSettingsPanel extends BasePanel {
       terminal.show(true);
 
       // 視認性向上用のコメント（shell によっては無視される）
-      terminal.sendText(`echo "===== DB Restore Started: ${inputFilePath} ====="`, true);
+      terminal.sendText(`echo "===== DB Restore Started: ${inputFileName} ====="`, true);
 
       // 実際の dump コマンド送信
       terminal.sendText(command, true);
@@ -232,6 +247,14 @@ export class DBRestoreSettingsPanel extends BasePanel {
       return;
     }
 
+    if (
+      this.uiParams.oracleDataPumpDirectories &&
+      params.oracleDataPump &&
+      oracleDataPumpConnectionChanged(this.variables, params)
+    ) {
+      this.uiParams.oracleDataPumpDirectories = undefined;
+      params.oracleDataPump.directory = "";
+    }
     this.variables.inputFilePath = params.inputFilePath!;
     this.variables.fileCompression = params.fileCompression!;
     this.variables.userName = params.userName!;
@@ -246,6 +269,10 @@ export class DBRestoreSettingsPanel extends BasePanel {
     if (this.variables.dbType !== "SQLite") {
       this.variables.executeRestoreInDockerContainer = params.executeRestoreInDockerContainer!;
       this.variables.dockerContainerName = params.dockerContainerName!;
+    }
+    if (this.variables.dbType === DBType.Oracle) {
+      this.variables.oracleDataPump = params.oracleDataPump;
+      this.variables.replaceExistingOracleTables = params.replaceExistingOracleTables === true;
     }
 
     this.uiParams.scrollPos = (params as any).scrollPos;
@@ -271,7 +298,7 @@ export class DBRestoreSettingsPanel extends BasePanel {
       return;
     }
 
-    const command = buildRestoreCommand(this.variables, false);
+    const command = buildRestoreCommand(this.variables, false, this.dockerContainers);
 
     if (!command) {
       showWindowErrorMessage("Restore command is empty.");

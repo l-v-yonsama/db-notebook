@@ -1,6 +1,12 @@
 import { DBRestoreInputParams, RestoreFileCompressionType } from "../../shared/DBRestoreParams";
+import type { DockerContainerSummary } from "../../types/Docker";
+import { buildOracleDataPumpCommand } from "./oracleDataPumpCommand";
 
-export function buildRestoreCommand(params: DBRestoreInputParams, maskSensitive: boolean): string {
+export function buildRestoreCommand(
+  params: DBRestoreInputParams,
+  maskSensitive: boolean,
+  dockerContainers?: readonly DockerContainerSummary[]
+): string {
   const { dbType } = params;
 
   switch (dbType) {
@@ -10,6 +16,15 @@ export function buildRestoreCommand(params: DBRestoreInputParams, maskSensitive:
       return buildPostgresRestoreCommand(params, maskSensitive);
     case "SQLite":
       return buildSqliteRestoreCommand(params);
+    case "Oracle":
+      return buildOracleDataPumpCommand(
+        "impdp",
+        params,
+        maskSensitive,
+        [`TABLE_EXISTS_ACTION=${params.replaceExistingOracleTables ? "REPLACE" : "SKIP"}`],
+        params.executeRestoreInDockerContainer ? params.dockerContainerName ?? "" : undefined,
+        dockerContainers
+      );
     default:
       throw new Error("Unsupported dbType");
   }

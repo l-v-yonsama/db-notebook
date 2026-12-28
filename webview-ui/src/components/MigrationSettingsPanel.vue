@@ -715,7 +715,7 @@ defineExpose({ recieveMessage });
             <template #prepend
               ><thead>
                 <tr>
-                  <th scope="col" aria-label="Select tables"></th>
+                  <th scope="col" class="table-selection" aria-label="Select tables"></th>
                   <th>Source</th>
                   <th>Target</th>
                   <th
@@ -727,7 +727,7 @@ defineExpose({ recieveMessage });
                   <th title="・ is the source table. Each arrow points to a referenced table.">
                     Dependencies
                   </th>
-                  <th>Action</th>
+                  <th class="table-action">Action</th>
                 </tr>
               </thead></template
             >
@@ -1150,7 +1150,7 @@ input[type="checkbox"] {
   min-width: 130px;
 }
 .mapping-table {
-  max-height: 210px;
+  max-height: 290px;
   border: 1px solid var(--vscode-panel-border, #7776);
   margin-top: 10px;
 }
@@ -1173,6 +1173,19 @@ input[type="checkbox"] {
   border-collapse: collapse;
   width: 100%;
   text-align: left;
+}
+.mapping-table :deep(table) {
+  table-layout: fixed;
+  min-width: 46em;
+}
+.mapping-table th.table-selection {
+  width: 2em;
+}
+.mapping-table th.row-estimate {
+  width: 8em;
+}
+.mapping-table th.table-action {
+  width: 10em;
 }
 .mapping-table :deep(th),
 .mapping-table :deep(td),

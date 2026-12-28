@@ -3,14 +3,15 @@ import type { DropdownItem } from "@/types/Components";
 import type {
   DBRestoreInputParams,
   DBRestoreSettingsPanelEventData,
+  OracleDataPumpDirectory,
+  OracleDataPumpParams,
   RestoreFileCompressionType
 } from "@/utilities/vscode";
-import {
-  vscode,
-} from "@/utilities/vscode";
+import { oracleDataPumpIssue, vscode } from "@/utilities/vscode";
 import { toNum } from "@l-v-yonsama/rdh";
 import { computed, nextTick, onMounted, ref } from "vue";
 import PanelActionToolbar from "./base/PanelActionToolbar.vue";
+import OracleDataPumpFields from "./base/OracleDataPumpFields.vue";
 import VsCodeButton from "./base/VsCodeButton.vue";
 import VsCodeDropdown from "./base/VsCodeDropdown.vue";
 import VsCodeTextField from "./base/VsCodeTextField.vue";
@@ -42,7 +43,10 @@ const disabledReasonMessage = computed<string | null>(() => {
     return 'Initializing...';
   }
 
-  if (!inputFilePath.value.trim()) {
+  if (dbType.value === "Oracle") {
+    const issue = oracleDataPumpIssue(oracleDataPump.value, userName.value);
+    if (issue) return issue;
+  } else if (!inputFilePath.value.trim()) {
     return 'Dump file is required';
   }
 
@@ -62,6 +66,9 @@ const password = ref("");
 const host = ref("");
 const port = ref<number | undefined>(undefined);
 const inputFilePath = ref("");
+const oracleDataPump = ref<OracleDataPumpParams>();
+const oracleDataPumpDirectories = ref<OracleDataPumpDirectory[]>();
+const replaceExistingOracleTables = ref(false);
 const previewCommand = ref("");
 const dockerContainerName = ref('');
 const dockerContainerItems: DropdownItem[] = [];
@@ -78,8 +85,10 @@ const fileCompressionItems: DropdownItem[] = [
 ];
 
 const initialize = async (v: DBRestoreSettingsPanelEventData["value"]["initialize"]) => {
-  initialized.value = false;
-  await nextTick();
+  if (dbType.value !== "Oracle" || v?.params.dbType !== "Oracle") {
+    initialized.value = false;
+    await nextTick();
+  }
   if (v === undefined) {
     initialized.value = true;
     return;
@@ -87,6 +96,9 @@ const initialize = async (v: DBRestoreSettingsPanelEventData["value"]["initializ
 
   dbType.value = v.params.dbType;
   inputFilePath.value = v.params.inputFilePath ?? "";
+  oracleDataPump.value = v.params.oracleDataPump;
+  oracleDataPumpDirectories.value = v.uiParams.oracleDataPumpDirectories;
+  replaceExistingOracleTables.value = v.params.replaceExistingOracleTables ?? false;
   fileCompression.value = v.params.fileCompression ?? 'none';
 
   showProgress.value = v.params.advanced.showProgress;
@@ -137,6 +149,8 @@ const handleChange = () => {
 
   const params: Partial<DBRestoreInputParams> = {
     inputFilePath: inputFilePath.value,
+    oracleDataPump: oracleDataPump.value && { ...oracleDataPump.value },
+    replaceExistingOracleTables: replaceExistingOracleTables.value,
     fileCompression: fileCompression.value,
     userName: userName.value,
     password: password.value,
@@ -255,22 +269,43 @@ defineExpose({
               </div>
               <div>
                 <label for="password">Password:</label>
-                <VsCodeTextField id="password" v-model="password" :maxlength="128" :transparent="true"
+                <VsCodeTextField id="password" v-model="password" :type="dbType === 'Oracle' ? 'password' : undefined" :maxlength="128" :transparent="true"
                   :change-on-mouseout="true" title="Input password" @change="handleChange()">
                 </VsCodeTextField>
               </div>
-              <div>
+              <div v-if="dbType !== 'Oracle'">
                 <label for="host">Host:</label>
                 <VsCodeTextField id="host" v-model="host" :transparent="true" :change-on-mouseout="true"
                   @change="handleChange()" />
               </div>
-              <div>
+              <div v-if="dbType !== 'Oracle'">
                 <label for="port">Port:</label>
                 <VsCodeTextField id="port" type="number" v-model.number="port" :transparent="true"
                   :change-on-mouseout="true" @change="handleChange()" />
               </div>
+              <div v-if="dbType === 'MySQL' || dbType === 'Postgres'">
+                <small v-if="executeRestoreInDockerContainer">
+                  Leave Host and Port blank when the database runs in the selected container.
+                  For another server, use the address and port reachable from the container.
+                </small>
+                <small v-else>For a database published by Docker, use the Docker host address and published port.</small>
+              </div>
             </fieldset>
-            <fieldset class="conditions">
+            <fieldset v-if="oracleDataPump" class="conditions">
+              <legend>Data Pump</legend>
+              <OracleDataPumpFields v-model="oracleDataPump" :execute-in-docker="executeRestoreInDockerContainer"
+                :directories="oracleDataPumpDirectories" @change="handleChange" />
+              <div>
+                <label>
+                  <input type="checkbox" v-model="replaceExistingOracleTables" @change="handleChange()" />
+                  Replace existing tables
+                </label>
+                <br />
+                <small v-if="replaceExistingOracleTables">Matching tables and their data will be dropped before import.</small>
+                <small v-else>Existing tables will be skipped.</small>
+              </div>
+            </fieldset>
+            <fieldset v-else class="conditions">
               <legend>
                 <span style="margin-right: 30px">Dump file <VsCodeButton
                     @click="selectFile('database', 'Select a dump file.', DUMP_FILE_FILTERS)" style="margin-left:8px">
@@ -290,7 +325,7 @@ defineExpose({
                 <small>Select the compression format used when the dump file was created.</small>
               </div>
             </fieldset>
-            <fieldset class="advanced">
+            <fieldset v-if="dbType !== 'Oracle'" class="advanced">
               <legend>
                 <span style="margin-right: 30px">Advanced</span>
               </legend>

@@ -5,12 +5,15 @@ import type {
   DBDumpOptionParams,
   DBDumpSettingsPanelEventData,
   LabelValueItem,
+  OracleDataPumpDirectory,
+  OracleDataPumpParams,
   OutputCompressionType
 } from "@/utilities/vscode";
-import { vscode } from "@/utilities/vscode";
+import { oracleDataPumpIssue, vscode } from "@/utilities/vscode";
 import { toNum } from "@l-v-yonsama/rdh";
 import { computed, nextTick, onMounted, ref } from "vue";
 import PanelActionToolbar from "./base/PanelActionToolbar.vue";
+import OracleDataPumpFields from "./base/OracleDataPumpFields.vue";
 import VsCodeButton from "./base/VsCodeButton.vue";
 import VsCodeDropdown from "./base/VsCodeDropdown.vue";
 import VsCodeRadioGroupVue from "./base/VsCodeRadioGroup.vue";
@@ -48,7 +51,10 @@ const initialized = ref(false);
 const disabledReasonMessage = computed<string | null>(() => {
   if (!initialized.value) return "Initializing...";
 
-  if (outputTarget.value === "file" && !fileNamePrefix.value.trim()) {
+  if (dbType.value === "Oracle") {
+    const issue = oracleDataPumpIssue(oracleDataPump.value, userName.value);
+    if (issue) return issue;
+  } else if (outputTarget.value === "file" && !fileNamePrefix.value.trim()) {
     return "Output file name prefix is required";
   }
 
@@ -82,6 +88,8 @@ const password = ref("");
 const host = ref("");
 const port = ref<number | undefined>(undefined);
 const fileNamePrefix = ref("");
+const oracleDataPump = ref<OracleDataPumpParams>();
+const oracleDataPumpDirectories = ref<OracleDataPumpDirectory[]>();
 const previewCommand = ref("");
 const selectableSchema = ref(false);
 
@@ -112,22 +120,28 @@ const dumpOptions = ref<DBDumpOptionParams[]>([]);
 const initialize = async (
   v: DBDumpSettingsPanelEventData["value"]["initialize"]
 ) => {
-  initialized.value = false;
-  await nextTick();
+  if (dbType.value !== "Oracle" || v?.params.dbType !== "Oracle") {
+    initialized.value = false;
+    await nextTick();
+  }
   if (!v) {
     initialized.value = true;
     return;
   }
 
   dbType.value = v.params.dbType;
-  selectableSchema.value = v.params.dbType === "Postgres";
+  selectableSchema.value = v.params.dbType === "Postgres" || v.params.dbType === "Oracle";
 
   outputTarget.value = v.params.outputTarget ?? "file";
   outputCompression.value = v.params.outputCompression ?? "none";
   fileNamePrefix.value = v.params.outputFilePrefix ?? "";
+  oracleDataPump.value = v.params.oracleDataPump;
+  oracleDataPumpDirectories.value = v.uiParams.oracleDataPumpDirectories;
 
   targetScopeItems.splice(0);
-  targetScopeItems.push({ label: "Database", value: "database" });
+  if (dbType.value !== "Oracle") {
+    targetScopeItems.push({ label: "Database", value: "database" });
+  }
   if (selectableSchema.value) {
     targetScopeItems.push({ label: "Schema", value: "schemas" });
   }
@@ -172,6 +186,7 @@ const handleChange = () => {
     outputTarget: outputTarget.value,
     outputFilePrefix: fileNamePrefix.value,
     outputCompression: outputCompression.value,
+    oracleDataPump: oracleDataPump.value && { ...oracleDataPump.value },
     userName: userName.value,
     password: password.value,
     host: host.value,
@@ -288,22 +303,34 @@ defineExpose({
               </div>
               <div>
                 <label for="password">Password:</label>
-                <VsCodeTextField id="password" v-model="password" :maxlength="128" :transparent="true"
-                  :change-on-mouseout="true" title="Output file name prefix" @change="handleChange()">
+                <VsCodeTextField id="password" v-model="password" :type="dbType === 'Oracle' ? 'password' : undefined" :maxlength="128" :transparent="true"
+                  :change-on-mouseout="true" title="Input password" @change="handleChange()">
                 </VsCodeTextField>
               </div>
-              <div>
+              <div v-if="dbType !== 'Oracle'">
                 <label for="host">Host:</label>
                 <VsCodeTextField id="host" v-model="host" :transparent="true" :change-on-mouseout="true"
                   @change="handleChange()" />
               </div>
-              <div>
+              <div v-if="dbType !== 'Oracle'">
                 <label for="port">Port:</label>
                 <VsCodeTextField id="port" type="number" v-model.number="port" :transparent="true"
                   :change-on-mouseout="true" @change="handleChange()" />
               </div>
+              <div v-if="dbType === 'MySQL' || dbType === 'Postgres'">
+                <small v-if="executeDumpInDockerContainer">
+                  Leave Host and Port blank when the database runs in the selected container.
+                  For another server, use the address and port reachable from the container.
+                </small>
+                <small v-else>For a database published by Docker, use the Docker host address and published port.</small>
+              </div>
             </fieldset>
-            <fieldset class="conditions">
+            <fieldset v-if="oracleDataPump" class="conditions">
+              <legend>Data Pump</legend>
+              <OracleDataPumpFields v-model="oracleDataPump" :execute-in-docker="executeDumpInDockerContainer"
+                :directories="oracleDataPumpDirectories" @change="handleChange" />
+            </fieldset>
+            <fieldset v-else class="conditions">
               <legend>
                 <span style="margin-right: 30px">Output</span>
               </legend>

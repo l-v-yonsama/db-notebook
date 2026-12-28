@@ -6,7 +6,7 @@ Use **Migrate to...** in DB Explorer to copy tables between saved connections fo
 
 Back up the existing **target** tables and any related tables the migration may affect. This is especially important when using **Replace all rows** or **Recreate existing tables**. Keep a copy of both the table definitions and the data, and verify that you can restore it before you start the migration, run a generated notebook, or execute exported migration SQL.
 
-In DB Explorer, use **Dump database** on the target database for MySQL or PostgreSQL. For SQL Server or Oracle, use your database's backup tools. [Back up and restore a database](databaseBackupRestore.md)
+In DB Explorer, use **Dump database** on the target database for MySQL, PostgreSQL, or Oracle. For SQL Server, use your database's backup tools. [Back up and restore a database](databaseBackupRestore.md)
 
 ## Copy tables
 

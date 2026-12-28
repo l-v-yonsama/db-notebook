@@ -1,5 +1,6 @@
 import type { DBType } from "@l-v-yonsama/multi-platform-database-drivers";
 import type { LabelValueItem } from "./LabelValueItem";
+import type { OracleDataPumpDirectory, OracleDataPumpParams } from "./OracleDataPumpParams";
 
 /* =========================
  * Dump option definitions
@@ -80,13 +81,13 @@ export type DBDumpInputParams = {
   /** 対象範囲 */
   targetScope: "database" | "schemas" | "tables";
 
-  /** Postgres のみ */
+  /** PostgreSQL and Oracle */
   selectedSchemas: string[];
 
   /**
    * 完全修飾テーブル名
    * MySQL / SQLite: ["emp", "dept"]
-   * Postgres: ["public.emp", "test2.dept"]
+   * PostgreSQL / Oracle: ["public.emp", "HR.DEPT"]
    */
   selectedTables: string[];
 
@@ -98,6 +99,8 @@ export type DBDumpInputParams = {
 
   /** 圧縮形式 */
   outputCompression?: OutputCompressionType;
+
+  oracleDataPump?: OracleDataPumpParams;
 
   /** dump オプション */
   options: DBDumpOptionParams[];
@@ -115,6 +118,7 @@ export type DBDumpSettingsUIParams = {
   schemas: LabelValueItem[];
   tables: LabelValueItem[];
   dockerContainerItems: LabelValueItem[];
+  oracleDataPumpDirectories?: OracleDataPumpDirectory[];
   previewCommand: string;
   scrollPos: number;
 };

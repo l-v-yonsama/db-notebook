@@ -8,6 +8,7 @@ export * from "../../../src/shared/ComponentName";
 export * from "../../../src/shared/CreateScriptConditionParams";
 export * from "../../../src/shared/DBDumpParams";
 export * from "../../../src/shared/DBRestoreParams";
+export * from "../../../src/shared/OracleDataPumpParams";
 export * from "../../../src/shared/dateTimeDisplay";
 export * from "../../../src/shared/DynamoDBConditionParams";
 export * from "../../../src/shared/DynamoDbPerformanceTuningHumanSummary";
@@ -58,7 +59,12 @@ class VSCodeAPIWrapper {
       (message.command === "invokeRpc" ||
         message.command === "migration" ||
         message.command === "saveRpcCellMetadata" ||
-        message.command === "saveRestCellSettings");
+        message.command === "saveRestCellSettings" ||
+        (message.command === "inputChange" &&
+          "params" in message &&
+          typeof message.params === "object" &&
+          message.params !== null &&
+          "password" in message.params));
     if (this.vsCodeApi) {
       console.log(
         "postMessage",

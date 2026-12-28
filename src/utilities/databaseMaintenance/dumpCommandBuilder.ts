@@ -1,9 +1,15 @@
 import { DBDumpInputParams } from "../../shared/DBDumpParams";
+import type { DockerContainerSummary } from "../../types/Docker";
+import { buildOracleDataPumpCommand, oracleDataPumpIdentifier } from "./oracleDataPumpCommand";
 
 /**
  * Build DB Dump command
  */
-export function buildDumpCommand(params: DBDumpInputParams, maskSensitive: boolean): string {
+export function buildDumpCommand(
+  params: DBDumpInputParams,
+  maskSensitive: boolean,
+  dockerContainers?: readonly DockerContainerSummary[]
+): string {
   switch (params.dbType) {
     case "MySQL":
       return buildMySqlDumpCommand(params, maskSensitive);
@@ -11,6 +17,22 @@ export function buildDumpCommand(params: DBDumpInputParams, maskSensitive: boole
       return buildPostgresDumpCommand(params, maskSensitive);
     case "SQLite":
       return buildSqliteDumpCommand(params);
+    case "Oracle": {
+      const { targetScope, selectedSchemas, selectedTables } = params;
+      const selection =
+        targetScope === "tables" ? selectedTables : selectedSchemas.map(oracleDataPumpIdentifier);
+      if (targetScope === "database" || !selection.length) {
+        return "";
+      }
+      return buildOracleDataPumpCommand(
+        "expdp",
+        params,
+        maskSensitive,
+        [`${targetScope === "tables" ? "TABLES" : "SCHEMAS"}=${selection.join(",")}`],
+        params.executeDumpInDockerContainer ? params.dockerContainerName : undefined,
+        dockerContainers
+      );
+    }
     default:
       return "";
   }

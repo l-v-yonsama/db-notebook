@@ -24,7 +24,7 @@ export async function listRunningDockerContainers(): Promise<DockerContainerSumm
   const { stdout } = await execa("docker", [
     "ps",
     "--format",
-    "{{.ID}}\t{{.Names}}\t{{.Image}}\t{{.Status}}",
+    "{{.ID}}\t{{.Names}}\t{{.Image}}\t{{.Status}}\t{{.Ports}}",
   ]);
 
   if (!stdout.trim()) {
@@ -32,8 +32,8 @@ export async function listRunningDockerContainers(): Promise<DockerContainerSumm
   }
 
   return stdout.split("\n").map((line) => {
-    const [id, name, image, status] = line.split("\t");
-    return { id, name, image, status };
+    const [id, name, image, status, ports = ""] = line.split("\t");
+    return { id, name, image, status, ports };
   });
 }
 
@@ -51,6 +51,8 @@ export function getDbTypeKeywords(dbType: DBType): string[] {
       return ["mysql", "mariadb"];
     case "Postgres":
       return ["postgres", "postgresql"];
+    case "Oracle":
+      return ["oracle"];
     default:
       return [];
   }

@@ -1,9 +1,9 @@
 import {
   ConnectionSetting,
-  DbDatabase,
   DbResource,
   DBType,
   ERDiagramSettingParams,
+  RdsDatabase,
   ResourceType,
 } from "@l-v-yonsama/multi-platform-database-drivers";
 import dayjs from "dayjs";
@@ -24,6 +24,12 @@ import {
   listRunningDockerContainers,
 } from "../utilities/databaseMaintenance/dockerContainerUtil";
 import { buildDumpCommand } from "../utilities/databaseMaintenance/dumpCommandBuilder";
+import {
+  createOracleDataPumpParams,
+  initializeOracleDataPumpDirectories,
+  oracleDataPumpConnectionChanged,
+  oracleDataPumpIdentifier,
+} from "../utilities/databaseMaintenance/oracleDataPumpCommand";
 import { log } from "../utilities/logger";
 import { StateStorage } from "../utilities/StateStorage";
 import { createPreferredTerminal } from "../utilities/databaseMaintenance/terminalUtil";
@@ -35,7 +41,7 @@ export class DBDumpSettingsPanel extends BasePanel {
   public static currentPanel: DBDumpSettingsPanel | undefined;
   private static stateStorage?: StateStorage;
   private dbRes: DbResource | undefined;
-  private rdb: DbDatabase | undefined;
+  private rdb: RdsDatabase | undefined;
   private con: ConnectionSetting | undefined;
 
   private variables: DBDumpInputParams | undefined;
@@ -92,15 +98,20 @@ export class DBDumpSettingsPanel extends BasePanel {
     if (!this.variables) {
       return;
     }
-    this.uiParams.previewCommand = buildDumpCommand(this.variables, true);
+    this.uiParams.previewCommand = buildDumpCommand(this.variables, true, this.dockerContainers);
   }
 
-  private async createInputParams(): Promise<DBDumpInputParams> {
+  private createInputParams(): DBDumpInputParams {
     const { con, dbRes } = this;
     if (!DBDumpSettingsPanel.stateStorage || !dbRes || !con) {
       throw new Error("Missing params");
     }
     const { conName, schemaName } = dbRes.meta;
+    const oracle = con.dbType === DBType.Oracle;
+    const selectedSchema = oracle
+      ? this.rdb?.getSchema({ isDefault: true })?.name ?? schemaName
+      : schemaName;
+    const outputFilePrefix = `${conName}_${dayjs().format("MMDD_HHmmss")}`;
 
     let options: DBDumpOptionParams[] = [];
     switch (con.dbType) {
@@ -129,28 +140,43 @@ export class DBDumpSettingsPanel extends BasePanel {
       dockerContainerName: "",
       userName: con.user ?? "",
       password: con.password ?? "",
-      targetScope: "database",
+      targetScope: oracle ? "schemas" : "database",
       selectedTables: [],
-      selectedSchemas: schemaName ? [schemaName] : [],
+      selectedSchemas: selectedSchema ? [selectedSchema] : [],
       outputTarget: "file",
-      outputFilePrefix: `${conName}_${dayjs().format("MMDD_HHmmss")}`,
+      outputFilePrefix,
+      oracleDataPump: oracle
+        ? createOracleDataPumpParams(
+            con,
+            `${outputFilePrefix.replace(/[^\p{L}\p{N}_.-]/gu, "_")}.dmp`
+          )
+        : undefined,
       options,
     };
   }
 
   async renderSub() {
-    if (!this.dbRes || !DBDumpSettingsPanel.stateStorage) {
+    const dbRes = this.dbRes;
+    const storage = DBDumpSettingsPanel.stateStorage;
+    if (!dbRes || !storage) {
       return;
     }
 
-    const { conName } = this.dbRes.meta;
-    this.rdb = DBDumpSettingsPanel.stateStorage.getFirstRdsDatabaseByName(conName);
-    this.con = await DBDumpSettingsPanel.stateStorage.getConnectionSettingByName(conName);
-    if (!this.con) {
+    const { conName } = dbRes.meta;
+    const con = await storage.getConnectionSettingByName(conName);
+    if (dbRes !== this.dbRes || !con) {
       return;
     }
 
-    this.variables = await this.createInputParams();
+    this.rdb = storage.getFirstRdsDatabaseByName(conName);
+    this.con = con;
+    const variables = this.createInputParams();
+    const directories = await initializeOracleDataPumpDirectories(con, variables.oracleDataPump);
+    if (dbRes !== this.dbRes) {
+      return;
+    }
+    this.variables = variables;
+    this.uiParams.oracleDataPumpDirectories = directories;
     await this.resetUiParams();
 
     const msg: DBDumpSettingsPanelEventData = {
@@ -194,8 +220,8 @@ export class DBDumpSettingsPanel extends BasePanel {
       return;
     }
 
-    const command = buildDumpCommand(this.variables, false);
-    const { outputFilePrefix } = this.variables;
+    const command = buildDumpCommand(this.variables, false, this.dockerContainers);
+    const outputName = this.variables.oracleDataPump?.dumpFile ?? this.variables.outputFilePrefix;
 
     if (!command) {
       showWindowErrorMessage("Dump command is empty.");
@@ -209,7 +235,7 @@ export class DBDumpSettingsPanel extends BasePanel {
     }
 
     terminal.show(true);
-    terminal.sendText(`echo "===== DB Dump Started: ${outputFilePrefix} ====="`, true);
+    terminal.sendText(`echo "===== DB Dump Started: ${outputName} ====="`, true);
     terminal.sendText(command, true);
   }
 
@@ -218,6 +244,14 @@ export class DBDumpSettingsPanel extends BasePanel {
       return;
     }
 
+    if (
+      this.uiParams.oracleDataPumpDirectories &&
+      params.oracleDataPump &&
+      oracleDataPumpConnectionChanged(this.variables, params)
+    ) {
+      this.uiParams.oracleDataPumpDirectories = undefined;
+      params.oracleDataPump.directory = "";
+    }
     assignDefined(this.variables, params);
     this.uiParams.scrollPos = (params as any).scrollPos;
 
@@ -241,7 +275,7 @@ export class DBDumpSettingsPanel extends BasePanel {
     if (!this.variables) {
       return;
     }
-    const command = buildDumpCommand(this.variables, false);
+    const command = buildDumpCommand(this.variables, false, this.dockerContainers);
     if (!command) {
       showWindowErrorMessage("Dump command is empty.");
       return;
@@ -268,13 +302,23 @@ export class DBDumpSettingsPanel extends BasePanel {
         const schemaName = schemaRes.name;
         schemaRes.findChildren({ resourceType: ResourceType.Table }).forEach((tableRes) => {
           const fullName =
-            con.dbType === DBType.Postgres ? `${schemaName}.${tableRes.name}` : tableRes.name;
+            con.dbType === DBType.Postgres || con.dbType === DBType.Oracle
+              ? `${schemaName}.${tableRes.name}`
+              : tableRes.name;
           uiParams.tables.push({
-            value: fullName,
+            value:
+              con.dbType === DBType.Oracle
+                ? `${oracleDataPumpIdentifier(schemaName)}.${oracleDataPumpIdentifier(tableRes.name)}`
+                : fullName,
             label: fullName + (tableRes.comment ? ` (${tableRes.comment})` : ""),
           });
         });
       });
+
+    if (con.dbType === DBType.Oracle) {
+      const tables = new Set(uiParams.tables.map(({ value }) => value));
+      variables.selectedTables = variables.selectedTables.filter((table) => tables.has(table));
+    }
 
     await this.resetDockerParams();
     this.resetPreviewCommand();

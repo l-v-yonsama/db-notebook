@@ -32,7 +32,9 @@ function messageListener(evt: MessageEvent<MessageEventData>) {
     componentName !== "RpcInvokePanel" &&
     componentName !== "RpcCellInvokeSettingsPanel" &&
     componentName !== "RestCellRequestSettingsPanel" &&
-    componentName !== "MigrationSettingsPanel"
+    componentName !== "MigrationSettingsPanel" &&
+    componentName !== "DBDumpSettingsPanel" &&
+    componentName !== "DBRestoreSettingsPanel"
   ) {
     console.log("[App.vue] at messageListener ", command, value);
   }
