@@ -1,4 +1,6 @@
-# Migrate tables with Database Notebook
+# Migrate tables with Database Notebook (Experimental)
+
+> **Experimental feature:** The migration UI, supported conversions, and generated SQL/notebook format may change.
 
 Use **Migrate to...** in DB Explorer to copy tables between saved connections for MySQL, PostgreSQL, SQL Server, and Oracle. You can also use a consistent SQLite backup as the source. Open a local workspace folder to save SQL or a migration notebook.
 

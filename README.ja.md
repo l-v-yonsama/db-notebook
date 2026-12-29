@@ -11,6 +11,7 @@ Database Notebook は、SQL・RPC リクエスト・JavaScript/TypeScript・Mark
 - **DB・ログ・クラウドリソースを横断した障害調査** — 本番/ステージング環境のDB、CloudWatchログ、AWSリソース(S3, SQS, DynamoDB, Secrets Manager, SSM)を同じNotebookから調査できます。調査全体が一つの再利用可能なファイルにまとまります。
 - **SQL・JavaScript・Markdown・実行結果を一つのファイルで管理** — SQL・JavaScript/TypeScript・シェル・Markdownセルを混在させ、セル間で変数を共有できます。結果はHTMLまたはExcelとして出力可能です。詳細は [Database Notebook file examples](/docs/examples/databaseNotebook.md) を参照してください。
 - **gRPC をパネルまたはノートブックから呼び出す** — サービス定義を確認し、unary・ストリーミングのメソッドを実行できます。リクエストは RPC JSON セルに保存でき、結果は HTML に出力できます。詳細は [RPC 利用ガイド](/docs/examples/databaseNotebookRPC.ja.md) を参照してください。
+- **接続間でテーブルを移行（Experimental / 実験的機能）** — テーブル定義・データのコピー、列のマッピング、SQLのエクスポート、編集可能な移行用Notebookの生成に対応します。詳細は [Migrate tables with Database Notebook](/docs/examples/tableMigration.md) を参照してください。
 - **遅いSQLの診断と改善（Experimental / 実験的機能）** — 実行計画、テーブル統計、インデックス、物理状態のシグナルをまとめて収集し、ボトルネック調査の根拠として利用できます。詳細は [Performance Tuning Guide](/docs/examples/performanceTuning.md) を参照してください。
 - **保存済み接続を GitHub Copilot Chat / MCP クライアントから利用** — DB Explorerで設定した接続を、Copilot Chat(Agent mode)のAIツールとして、また外部のMCPクライアント(Claude Code, Claude Desktop, Cursor, ...)向けのスタンドアロンMCPサーバー経由でも利用できます。詳細は [AI Tools Usage Guide](/docs/examples/lmToolsUsageGuide.md) を参照してください。
 
@@ -205,6 +206,7 @@ SQL Log Comparison機能は、2つのログから抽出したSQLを比較し、�
 ## リファレンス・サンプル
 
 - [Database Notebook file examples](/docs/examples/databaseNotebook.md)
+- [Migrate tables with Database Notebook（Experimental / 実験的機能）](/docs/examples/tableMigration.md)
 - [RPC 利用ガイド](/docs/examples/databaseNotebookRPC.ja.md)
 - [Database Notebook file chart examples](/docs/examples/databaseNotebookChart.md)
 - [Database Notebook file Javascript cell examples](/docs/examples/databaseNotebookJs.md)
