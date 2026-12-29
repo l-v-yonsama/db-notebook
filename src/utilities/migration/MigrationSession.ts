@@ -94,6 +94,7 @@ export class MigrationSession {
         createMissingTables: true,
         existingData: "append",
         recreateExistingTables: false,
+        sqlLiteralMode: "readable",
       },
       targetSchemas: [],
       targetTables: [],
@@ -168,7 +169,9 @@ export class MigrationSession {
       typeof draft.createMissingTables !== "boolean" ||
       !["structureAndData", "dataOnly", "structureOnly"].includes(draft.content) ||
       !["append", "replace"].includes(draft.existingData) ||
-      typeof draft.recreateExistingTables !== "boolean"
+      typeof draft.recreateExistingTables !== "boolean" ||
+      (draft.sqlLiteralMode !== undefined &&
+        !["direct", "readable", "encoded"].includes(draft.sqlLiteralMode))
     ) {
       this.error("Invalid migration settings. Reload the panel and try again.");
       return;
@@ -646,7 +649,10 @@ export class MigrationSession {
       const result: MigrationResult =
         operation === "migrate"
           ? await this.services.resolver.migrate(resolved.options, call)
-          : await this.services.resolver.exportMigrationSql(resolved.options, output!, call);
+          : await this.services.resolver.exportMigrationSql(resolved.options, output!, {
+              ...call,
+              sqlLiteralMode: this.state.draft.sqlLiteralMode ?? "readable",
+            });
       job.result = result;
       job.report = result.result;
       job.state = "finished";

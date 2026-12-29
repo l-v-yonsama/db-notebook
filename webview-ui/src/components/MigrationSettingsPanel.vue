@@ -56,6 +56,17 @@ const filtered = computed(
 const target = computed(() =>
   state.value?.connections.find((c) => c.name === draft.value?.targetConnectionName)
 );
+const sqlLiteralModeDescription = computed(() => {
+  switch (draft.value?.sqlLiteralMode) {
+    case "direct":
+      return "Embed text, line breaks and tabs directly with SQL quoting. Editors or SQL clients may change line endings or other characters.";
+    case "encoded":
+      return "Encode text using the target database's Unicode or hexadecimal expressions to prioritize data preservation.";
+    case "readable":
+    default:
+      return "Keep ordinary text readable and represent control or invisible characters using the target database's functions or escapes.";
+  }
+});
 const plan = computed(() => state.value?.plan);
 const rowDependencies = computed(
   () => state.value && migrationDependencyRows(state.value, draft.value)
@@ -467,6 +478,7 @@ function recieveMessage(data: MessageEventData): void {
   }
   state.value = incoming;
   draft.value = copy(incoming.draft);
+  normalizeMigrationDraft(draft.value);
   localRevision = incoming.revision;
   if (
     confirmation.value &&
@@ -627,6 +639,28 @@ defineExpose({ recieveMessage });
           >
             Recreate existing tables
           </VsCodeCheckbox>
+        </div>
+      </div>
+      <div class="settings-row">
+        <label for="migration-sql-literal-mode" class="setting-label">Export SQL</label>
+        <div>
+          <label class="field">
+            <span>Strings:</span>
+            <select
+              id="migration-sql-literal-mode"
+              v-model="draft.sqlLiteralMode"
+              :disabled="locked || draft.content === 'structureOnly'"
+              aria-describedby="migration-sql-literal-mode-description"
+              @change="edit"
+            >
+              <option value="direct">Direct</option>
+              <option value="readable">Readable (default)</option>
+              <option value="encoded">Encoded</option>
+            </select>
+          </label>
+          <p id="migration-sql-literal-mode-description" class="sql-export-note">
+            {{ sqlLiteralModeDescription }} Applies only to string values in Export SQL.
+          </p>
         </div>
       </div>
     </div>
@@ -1049,6 +1083,10 @@ p {
   display: inline-flex;
   align-items: center;
   gap: 4px;
+  color: var(--vscode-descriptionForeground);
+  font-size: 0.9em;
+}
+.sql-export-note {
   color: var(--vscode-descriptionForeground);
   font-size: 0.9em;
 }

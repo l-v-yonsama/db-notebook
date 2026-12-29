@@ -3,6 +3,7 @@ import { DBType, DbTable } from "@l-v-yonsama/multi-platform-database-drivers";
 import type {
   MigrationExecutionResult,
   MigrationPlan,
+  SqlLiteralMode,
 } from "@l-v-yonsama/multi-platform-database-drivers";
 import { ResultSetDataBuilder } from "@l-v-yonsama/rdh";
 import {
@@ -89,6 +90,88 @@ function fixture() {
   return { session, services, ready, plan, connection };
 }
 describe("Migration webview coordination", () => {
+  it.each([undefined, "direct", "readable", "encoded"] as const)(
+    "forwards the SQL string mode only to export calls (mode=%s)",
+    async (sqlLiteralMode: SqlLiteralMode | undefined) => {
+      const { session, services, ready, plan } = fixture();
+      expect(session.state.draft.sqlLiteralMode).toBe("readable");
+      await ready();
+      session.edit(2, { ...session.snapshot().draft, sqlLiteralMode });
+      expect(session.state.draft.sqlLiteralMode).toBe(sqlLiteralMode ?? "readable");
+      await session.validate(2);
+      const options = vi.mocked(services.resolver.planMigration).mock.lastCall![0];
+      expect(options).not.toHaveProperty("sqlLiteralMode");
+      const result: MigrationExecutionResult = {
+        ok: true,
+        status: "succeeded",
+        message: "Exported",
+        jobId: "export-job",
+        cancellationRequested: false,
+        summary: ResultSetDataBuilder.createEmpty().build(),
+        result: {
+          operation: "exportSql",
+          tableResults: [],
+          groupResults: [],
+          ddlResults: [],
+          diagnostics: [],
+          cleanupResults: [],
+        },
+      };
+      vi.mocked(services.resolver.exportMigrationSql).mockResolvedValue(result);
+      const output = { filePath: "/workspace/export.sql" };
+      const approved = session.reserve(2, plan.id, "exportSql")!;
+      await session.execute(approved, "exportSql", output);
+      expect(services.resolver.exportMigrationSql).toHaveBeenCalledOnce();
+      const [exportOptions, exportOutput, call] = vi.mocked(services.resolver.exportMigrationSql)
+        .mock.calls[0];
+      expect(exportOptions).not.toHaveProperty("sqlLiteralMode");
+      expect(exportOutput).toBe(output);
+      expect(call).toMatchObject({ expectedPlan: plan, signal: expect.any(AbortSignal) });
+      expect(call).toHaveProperty("sqlLiteralMode", sqlLiteralMode ?? "readable");
+      expect(services.resolver.migrate).not.toHaveBeenCalled();
+      expect(session.state.job?.state).toBe("finished");
+      expect(session.state.job?.result).toBe(result);
+    }
+  );
+  it("does not forward the export string mode to a normal migration", async () => {
+    const { session, services, ready, plan } = fixture();
+    await ready();
+    session.edit(2, { ...session.snapshot().draft, sqlLiteralMode: "readable" });
+    await session.validate(2);
+    vi.mocked(services.resolver.migrate).mockResolvedValue({
+      ok: true,
+      status: "succeeded",
+      message: "Migrated",
+      jobId: "migration-job",
+      cancellationRequested: false,
+      summary: ResultSetDataBuilder.createEmpty().build(),
+      result: {
+        operation: "migrate",
+        tableResults: [],
+        groupResults: [],
+        ddlResults: [],
+        diagnostics: [],
+        cleanupResults: [],
+      },
+    });
+    const approved = session.reserve(2, plan.id, "migrate")!;
+    await session.execute(approved, "migrate");
+    expect(services.resolver.migrate).toHaveBeenCalledOnce();
+    const [options, call] = vi.mocked(services.resolver.migrate).mock.calls[0];
+    expect(options).not.toHaveProperty("sqlLiteralMode");
+    expect(call).not.toHaveProperty("sqlLiteralMode");
+    expect(services.resolver.exportMigrationSql).not.toHaveBeenCalled();
+  });
+  it.each([null, "", "compatibility", "unknown", 1])(
+    "rejects an invalid SQL string mode from the webview (%s)",
+    (sqlLiteralMode) => {
+      const { session } = fixture();
+      session.edit(1, { ...session.snapshot().draft, sqlLiteralMode } as any);
+      expect(session.state.revision).toBe(0);
+      expect(session.state.draft.sqlLiteralMode).toBe("readable");
+      expect(session.state.notice).toContain("Invalid migration settings");
+    }
+  );
   it("adds a missing target by its draft mapping and skips ambiguous mappings", async () => {
     const { services, connection } = fixture();
     const session = new MigrationSession(

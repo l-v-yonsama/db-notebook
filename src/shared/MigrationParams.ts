@@ -10,6 +10,7 @@ import type {
   MigrationProgress,
   MigrationReport,
   MigrationResult,
+  SqlLiteralMode,
 } from "@l-v-yonsama/multi-platform-database-drivers";
 
 /** Explicit display fields only: never serialize a ConnectionSetting to the webview. */
@@ -44,9 +45,12 @@ export type MigrationDraft = {
   createMissingTables: boolean;
   existingData: NonNullable<MigrationOptions["existingData"]>;
   recreateExistingTables: boolean;
+  /** Export SQL only. Defaults to readable when omitted from an older draft. */
+  sqlLiteralMode?: SqlLiteralMode;
 };
 /** Apply mode-dependent settings to the editable draft on either side of the webview. */
 export function normalizeMigrationDraft(draft: MigrationDraft): void {
+  draft.sqlLiteralMode ??= "readable";
   if (draft.content === "dataOnly") {
     draft.createMissingTables = false;
     draft.recreateExistingTables = false;

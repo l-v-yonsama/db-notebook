@@ -49,6 +49,16 @@ Both actions save a file under `reports/migration/` in the first workspace folde
 - **Export SQL** saves the statements that apply the migration to the target. It includes table definitions, row inserts, or both according to **Content**. Review the file and run it in one target session. For SQL Server, submit the complete file as one batch.
 - **Generate script** saves a `.dbn` with an editable TypeScript cell. The cell looks up your saved connections and reads the source data when you run it. For explicit column mappings, the generated `transformBatch` contains editable expressions for the source columns, conversions, and fixed values. Keep the planned output columns and row count when editing. After execution, **Migration result summary** appears in the cell output.
 
+**Export SQL → Strings** controls how string values appear in exported INSERT statements:
+
+| Setting | Output |
+| --- | --- |
+| **Direct** | Embeds text, line breaks and tabs directly, with the SQL quoting required by the target. Editors and SQL clients may change line endings or other characters. |
+| **Readable (default)** | Keeps ordinary text, including Japanese and emoji, readable; control and invisible characters use target-specific functions or escapes. |
+| **Encoded** | Uses target-specific Unicode or hexadecimal expressions to prioritize data preservation and resilience to the execution environment. |
+
+This setting affects only string values in **Export SQL**. It does not change **Start migration**, **Generate script**, numeric values, dates, NULL or binary values. Save SQL files as UTF-8 and use a client and connection character set that preserve their contents. Target column and transfer-size limits still apply; values that cannot be represented without loss stop export or SQL execution with an error. PostgreSQL cannot store NUL in character columns. Oracle treats empty strings as NULL, and CLOB/NCLOB/BLOB table columns remain unsupported.
+
 For example, to trim and lowercase a name, edit the generated expression for `name` inside `transformBatch`.
 
 ```typescript
