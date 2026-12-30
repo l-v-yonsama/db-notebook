@@ -2,6 +2,20 @@
 
 All notable changes to the "Database notebook" extension are documented in this file.
 
+## [4.3.0] - 2026-12-30
+
+### Added
+
+- Added experimental table migration between saved MySQL, PostgreSQL, SQL Server, and Oracle connections, with SQLite supported as a source.
+- Added column mapping, SQL export with selectable string-literal modes, and editable migration notebooks.
+- Added table dependency diagrams in DB Explorer and dependency-aware table selection for ER diagrams and migrations.
+- Added Oracle Data Pump export/import through the Dump database and Restore database panels, including execution inside Docker containers.
+
+### Dependencies
+
+- @l-v-yonsama/multi-platform-database-drivers: 3.3.0
+- @l-v-yonsama/rdh: 2.0.0
+
 ## [4.2.0] - 2026-10-30
 
 ### Added
